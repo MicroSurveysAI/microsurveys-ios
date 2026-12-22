@@ -76,6 +76,7 @@ public final class SurveyViewController: UIViewController, UIAdaptivePresentatio
         self.theme = theme
         self.completion = completion
         super.init(nibName: nil, bundle: nil)
+        overrideUserInterfaceStyle = theme.interfaceStyle
         configurePresentation()
     }
 
@@ -607,6 +608,10 @@ public final class SurveyViewController: UIViewController, UIAdaptivePresentatio
             stack.topAnchor.constraint(greaterThanOrEqualTo: card.topAnchor, constant: pad),
             stack.bottomAnchor.constraint(lessThanOrEqualTo: card.bottomAnchor, constant: -pad),
         ])
+        // Place the message before anything animates. Its first layout would otherwise run inside
+        // the sheet resize (or the keyboard closing) below, which slides it in from the card's
+        // top-left corner instead of fading it in where it belongs.
+        UIView.performWithoutAnimation { card.layoutIfNeeded() }
 
         // A long message can need more room than the last question did: grow the sheet to fit it.
         if usesSystemSheet, #available(iOS 16.0, *), let sheet = sheetPresentationController {

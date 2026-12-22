@@ -90,6 +90,12 @@ public struct SurveyTheme {
     /// matches the hardware's screen corners). Set false to override with `cornerRadius`.
     public var useNativeSheetCorners: Bool
 
+    // MARK: Light / dark
+
+    /// Light or dark mode for the survey. `.unspecified` (default) follows the screen it opens
+    /// from; `.light` / `.dark` force it, for the card and its chrome alike.
+    public var interfaceStyle: UIUserInterfaceStyle = .unspecified
+
     public init(background: UIColor,
                 surface: UIColor,
                 text: UIColor,
@@ -199,23 +205,40 @@ public struct SurveyTheme {
     ///     theme.accent = UIColor(named: "BrandPurple")!
     ///
     public static var `default`: SurveyTheme {
-        SurveyTheme(
-            background: dynamic(light: rgb(0x09, 0x09, 0x0B, 0.45),
-                                dark:  rgb(0x00, 0x00, 0x00, 0.55)),
-            surface:    dynamic(light: rgb(0xFF, 0xFF, 0xFF),
-                                dark:  rgb(0x1A, 0x1A, 0x1E)),
-            text:       dynamic(light: rgb(0x18, 0x18, 0x1B),
-                                dark:  rgb(0xFA, 0xFA, 0xFA)),
-            secondaryText: dynamic(light: rgb(0x71, 0x71, 0x7A),
-                                   dark:  rgb(0xA1, 0xA1, 0xAA)),
-            accent:     dynamic(light: rgb(0x2E, 0x72, 0x72),   // Slate Teal
-                                dark:  rgb(0x41, 0xB2, 0xB2)),  // Slate Teal (dark)
-            accentText: rgb(0xFF, 0xFF, 0xFF),
-            border:     dynamic(light: rgb(0xE4, 0xE4, 0xE7),
-                                dark:  rgb(0x33, 0x33, 0x38)),
-            track:      dynamic(light: rgb(0xF4, 0xF4, 0xF5),
-                                dark:  rgb(0x27, 0x27, 0x2A))
+        let light = Palette.light, dark = Palette.dark
+        return SurveyTheme(
+            background: dynamic(light: light.background, dark: dark.background),
+            surface: dynamic(light: light.surface, dark: dark.surface),
+            text: dynamic(light: light.text, dark: dark.text),
+            secondaryText: dynamic(light: light.secondaryText, dark: dark.secondaryText),
+            accent: dynamic(light: light.accent, dark: dark.accent),
+            accentText: dynamic(light: light.accentText, dark: dark.accentText),
+            border: dynamic(light: light.border, dark: dark.border),
+            track: dynamic(light: rgb(0xF4, 0xF4, 0xF5), dark: rgb(0x27, 0x27, 0x2A))
         )
+    }
+
+    /// The SDK's default colors for one mode. A project theme's colors go on top of these.
+    struct Palette {
+        var background, surface, text, secondaryText, accent, accentText, border: UIColor
+
+        static let light = Palette(
+            background: rgb(0x09, 0x09, 0x0B, 0.45),
+            surface: rgb(0xFF, 0xFF, 0xFF),
+            text: rgb(0x18, 0x18, 0x1B),
+            secondaryText: rgb(0x71, 0x71, 0x7A),
+            accent: rgb(0x2E, 0x72, 0x72),      // Slate Teal
+            accentText: rgb(0xFF, 0xFF, 0xFF),
+            border: rgb(0xE4, 0xE4, 0xE7))
+
+        static let dark = Palette(
+            background: rgb(0x00, 0x00, 0x00, 0.55),
+            surface: rgb(0x1A, 0x1A, 0x1E),
+            text: rgb(0xFA, 0xFA, 0xFA),
+            secondaryText: rgb(0xA1, 0xA1, 0xAA),
+            accent: rgb(0x41, 0xB2, 0xB2),      // Slate Teal (dark)
+            accentText: rgb(0xFF, 0xFF, 0xFF),
+            border: rgb(0x33, 0x33, 0x38))
     }
 
     // MARK: Helpers

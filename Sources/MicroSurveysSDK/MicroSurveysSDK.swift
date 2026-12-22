@@ -311,9 +311,21 @@ public final class MicroSurveysSDK {
         }
     }
 
+    /// Light or dark mode for surveys. `.system` (default) follows the screen the survey opens
+    /// from, which covers apps that follow the device setting or set a mode through UIKit
+    /// (`Info.plist`, `overrideUserInterfaceStyle`, SwiftUI's `.preferredColorScheme` on the
+    /// window). Set `.light` or `.dark` when your app's theme lives only in its own UI layer
+    /// (SwiftUI `.environment(\.colorScheme)`, hand-rolled colors), and update it when that theme
+    /// changes; an open survey follows. Wins over the dashboard's Mode setting. Main thread only.
+    public var colorScheme: SurveyColorScheme {
+        get { presenter.colorScheme }
+        set { presenter.colorScheme = newValue }
+    }
+
     private func applyCachedTheme() {
         let project = configStore.theme
         DispatchQueue.main.async { [weak self] in
+            self?.presenter.projectTheme = project
             self?.presenter.theme = Presenter.makeTheme(from: project)
         }
         // If the theme names a Google Font that isn't registered yet, fetch it at runtime

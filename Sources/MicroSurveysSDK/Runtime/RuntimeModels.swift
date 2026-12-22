@@ -48,6 +48,47 @@ public struct ProjectTheme: Codable, Equatable {
     public let titleLineHeight: Double?
     /// Letter spacing (tracking) in points.
     public let titleLetterSpacing: Double?
+    /// The console's Mode setting: `"auto"` (follow the app), `"light"` or `"dark"`. Missing or
+    /// unknown = `"auto"`.
+    public let colorScheme: String?
+    /// The dark palette. The top-level colors are the light one. See API-CONTRACT §Theme › Light
+    /// and dark mode for how the two are picked and filled in.
+    public let dark: ProjectThemeColors?
+}
+
+/// The seven colors of one palette (a project theme's `dark` block). Decodes leniently: a
+/// malformed block reads as empty rather than failing the whole theme.
+public struct ProjectThemeColors: Codable, Equatable {
+    public let accent: String?
+    public let accentText: String?
+    public let background: String?
+    public let surface: String?
+    public let text: String?
+    public let secondaryText: String?
+    public let border: String?
+
+    private enum CodingKeys: String, CodingKey {
+        case accent, accentText, background, surface, text, secondaryText, border
+    }
+
+    public init(accent: String? = nil, accentText: String? = nil, background: String? = nil, surface: String? = nil,
+                text: String? = nil, secondaryText: String? = nil, border: String? = nil) {
+        self.accent = accent
+        self.accentText = accentText
+        self.background = background
+        self.surface = surface
+        self.text = text
+        self.secondaryText = secondaryText
+        self.border = border
+    }
+
+    public init(from decoder: Decoder) throws {
+        let c = try? decoder.container(keyedBy: CodingKeys.self)
+        func color(_ key: CodingKeys) -> String? { (try? c?.decodeIfPresent(String.self, forKey: key)) ?? nil }
+        self.init(accent: color(.accent), accentText: color(.accentText), background: color(.background),
+                  surface: color(.surface), text: color(.text), secondaryText: color(.secondaryText),
+                  border: color(.border))
+    }
 }
 
 /// Used to pull the top-level `theme` object out of the config payload without

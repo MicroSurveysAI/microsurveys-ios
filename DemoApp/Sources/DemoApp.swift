@@ -34,7 +34,12 @@ struct DemoSurvey {
     let questionsJSON: String
 
     var survey: Survey {
-        let json = #"{ "id": "demo", "name": "\#(title)", "questions": [\#(questionsJSON)] }"#
+        // `-message "<text>"` sets the thank-you text, e.g. a long one that wraps.
+        let message = UserDefaults.standard.string(forKey: "message")
+            .flatMap { try? JSONEncoder().encode($0) }
+            .flatMap { String(data: $0, encoding: .utf8) }
+            .map { #", "successMessage": \#($0)"# } ?? ""
+        let json = #"{ "id": "demo", "name": "\#(title)"\#(message), "questions": [\#(questionsJSON)] }"#
         do {
             return try JSONDecoder().decode(Survey.self, from: Data(json.utf8))
         } catch {
@@ -174,7 +179,7 @@ final class DemoListViewController: UITableViewController {
 
     /// Scripting hooks for screenshots from the command line (simctl can't tap):
     ///   `-present <row>` opens that survey on launch; `-select <n>` then taps its nth control (1-based).
-    ///   `-position center` uses the center dialog.
+    ///   `-position center` uses the center dialog. `-message "<text>"` sets the thank-you text.
     private var didAutoPresent = false
     private func autoPresentFromLaunchArguments() {
         let defaults = UserDefaults.standard

@@ -51,6 +51,23 @@ use either or both.
 ms.presentationAnchor = { myTopViewController }   // defaults to the active scene's top VC
 ```
 
+### Optional: light and dark mode
+
+Surveys follow your app's light or dark mode with no code when the app follows the device setting
+or sets its mode through UIKit: `Info.plist` (`UIUserInterfaceStyle`), `overrideUserInterfaceStyle`
+on a window or view controller, or SwiftUI's `.preferredColorScheme` on the window. The colors come
+from the dashboard (Settings › Appearance: a light palette, an optional dark palette, and a Mode
+setting to pin one).
+
+If your app's theme lives only in its own UI layer (SwiftUI `.environment(\.colorScheme)`, your
+own colors), tell the SDK which mode is on, and update it when the user switches:
+
+```swift
+ms.colorScheme = .dark      // .system (default, follow the app) | .light | .dark
+```
+
+An open survey follows the change. Code wins over the dashboard's Mode setting.
+
 ## 3. How a published survey reaches the screen
 
 1. In the dashboard you publish a survey with a **trigger** (e.g. `page_view`

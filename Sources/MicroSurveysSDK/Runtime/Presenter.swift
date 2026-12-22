@@ -21,6 +21,20 @@ final class Presenter {
     /// Theme applied to presented surveys; set from the fetched project theme.
     var theme: SurveyTheme = .default
 
+    /// The project theme `theme` was built from; its Mode setting and palettes pick light or dark.
+    var projectTheme: ProjectTheme?
+
+    /// The host's light/dark override. Changing it restyles a survey that is already open.
+    var colorScheme: SurveyColorScheme = .system {
+        didSet {
+            guard colorScheme != oldValue, let controller = openSurvey else { return }
+            controller.overrideUserInterfaceStyle = interfaceStyle(presentingFrom: controller.presentingViewController)
+        }
+    }
+
+    /// The survey on screen, if any, so a new override reaches it.
+    private weak var openSurvey: SurveyViewController?
+
     /// Presents `survey` from the top-most (or host-provided) VC. Returns the
     /// `SurveyResult` (or `nil` if no anchor was available). Must be called on
     /// the main thread.
@@ -45,6 +59,7 @@ final class Presenter {
         MSLog.info("presenting '\(survey.name)'")
         // Per-survey presentation override (falls back to the project theme's position).
         var surveyTheme = theme
+        surveyTheme.interfaceStyle = interfaceStyle(presentingFrom: anchor)
         switch survey.presentation {
         case "dialog", "center": surveyTheme.position = .center
         case "sheet", "bottom":  surveyTheme.position = .bottom
@@ -54,11 +69,29 @@ final class Presenter {
         // present it without the system transition — otherwise it animates in twice.
         let customCard: Bool
         if #available(iOS 15.0, *) { customCard = surveyTheme.position != .bottom } else { customCard = true }
-        MicroSurveysUI.present(survey: survey, on: anchor, theme: surveyTheme, animated: !customCard) { result in
+        openSurvey = MicroSurveysUI.present(survey: survey, on: anchor, theme: surveyTheme, animated: !customCard) { result in
             MSLog.info("survey '\(survey.name)' closed (completed=\(result.completed), dismissed=\(result.dismissed), answers=\(result.answers.count))")
             completion(result)
         }
         return true
+    }
+
+    // MARK: Light / dark
+
+    /// The style to force on a survey presented from `anchor`, or `.unspecified` to let it follow
+    /// the app. A survey inherits its window's style, so it already follows the system, a window
+    /// override and `Info.plist`. An app that sets `overrideUserInterfaceStyle` on a view controller
+    /// below the window doesn't reach it, so when the anchor's style differs from its window's, the
+    /// anchor's is copied (it then holds while the survey is open).
+    func interfaceStyle(presentingFrom anchor: UIViewController?) -> UIUserInterfaceStyle {
+        switch ColorSchemeResolver.forcedScheme(override: colorScheme, theme: projectTheme) {
+        case .light: return .light
+        case .dark: return .dark
+        case .system, nil: break
+        }
+        guard let anchor, let window = anchor.viewIfLoaded?.window else { return .unspecified }
+        let anchorStyle = anchor.traitCollection.userInterfaceStyle
+        return anchorStyle != window.traitCollection.userInterfaceStyle ? anchorStyle : .unspecified
     }
 
     // MARK: Top view controller
@@ -113,13 +146,26 @@ extension Presenter {
         var theme = SurveyTheme.default
         guard let project else { return theme }
 
-        if let c = UIColor(msHex: project.accent)        { theme.accent = c }
-        if let c = UIColor(msHex: project.accentText)    { theme.accentText = c }
-        if let c = UIColor(msHex: project.background)    { theme.background = c }
-        if let c = UIColor(msHex: project.surface)       { theme.surface = c }
-        if let c = UIColor(msHex: project.text)          { theme.text = c }
-        if let c = UIColor(msHex: project.secondaryText) { theme.secondaryText = c }
-        if let c = UIColor(msHex: project.border)        { theme.border = c }
+        // Each color resolves per mode (API-CONTRACT §Theme › Light and dark mode). Light: the
+        // light defaults, then the top-level colors. Dark: the dark defaults, then the `dark`
+        // palette; with no dark palette only the brand accent carries over. Whether a survey
+        // shows light or dark is decided at presentation (`interfaceStyle`).
+        let light = SurveyTheme.Palette.light, dark = SurveyTheme.Palette.dark
+        let darkColors = ColorSchemeResolver.hasDarkPalette(project) ? project.dark : nil
+        func color(_ key: KeyPath<ProjectThemeColors, String?>, _ lightValue: String?,
+                   _ lightDefault: UIColor, _ darkDefault: UIColor, carriesOver: Bool = false) -> UIColor {
+            let lightColor = UIColor(msHex: lightValue) ?? lightDefault
+            let darkValue = darkColors.map { $0[keyPath: key] } ?? (carriesOver ? lightValue : nil)
+            let darkColor = UIColor(msHex: darkValue) ?? darkDefault
+            return SurveyTheme.dynamic(light: lightColor, dark: darkColor)
+        }
+        theme.accent = color(\.accent, project.accent, light.accent, dark.accent, carriesOver: true)
+        theme.accentText = color(\.accentText, project.accentText, light.accentText, dark.accentText, carriesOver: true)
+        theme.background = color(\.background, project.background, light.background, dark.background)
+        theme.surface = color(\.surface, project.surface, light.surface, dark.surface)
+        theme.text = color(\.text, project.text, light.text, dark.text)
+        theme.secondaryText = color(\.secondaryText, project.secondaryText, light.secondaryText, dark.secondaryText)
+        theme.border = color(\.border, project.border, light.border, dark.border)
 
         // cornerRadius present ⇒ the PM chose a custom radius (overrides the device-native sheet
         // corner). Absent/null ⇒ keep native sheet corners; the default radius is still used for
