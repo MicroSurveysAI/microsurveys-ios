@@ -53,7 +53,7 @@ public final class OpenTextView: QuestionBaseView, UITextViewDelegate {
         counterLabel.font = theme.captionFont
         counterLabel.adjustsFontForContentSizeCategory = true
         counterLabel.textColor = theme.secondaryText
-        counterLabel.textAlignment = .right
+        counterLabel.textAlignment = theme.labels.isRightToLeft ? .left : .right
         counterLabel.translatesAutoresizingMaskIntoConstraints = false
         counterLabel.isHidden = (maxLength == nil)
         addSubview(counterLabel)

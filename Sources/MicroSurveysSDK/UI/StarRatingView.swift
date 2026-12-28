@@ -38,7 +38,7 @@ public final class StarRatingView: QuestionBaseView {
             b.setImage(filled, for: .selected)
             b.setImage(filled, for: [.selected, .highlighted])
             b.tintColor = theme.accent
-            b.accessibilityLabel = "\(index) star\(index == 1 ? "" : "s")"
+            b.accessibilityLabel = theme.labels.rating(index, of: count)
             b.addTarget(self, action: #selector(starTapped(_:)), for: .touchUpInside)
             return b
         }

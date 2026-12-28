@@ -39,7 +39,7 @@ final class Presenter {
     /// `SurveyResult` (or `nil` if no anchor was available). Must be called on
     /// the main thread.
     @discardableResult
-    func present(survey: Survey, completion: @escaping (SurveyResult?) -> Void) -> Bool {
+    func present(survey: Survey, preferredLanguages: [String]? = nil, completion: @escaping (SurveyResult?) -> Void) -> Bool {
         guard let anchor = presentationAnchor?() ?? Presenter.topViewController() else {
             MSLog.info("present skipped '\(survey.name)': no view controller found to present from")
             completion(nil)
@@ -69,7 +69,8 @@ final class Presenter {
         // present it without the system transition — otherwise it animates in twice.
         let customCard: Bool
         if #available(iOS 15.0, *) { customCard = surveyTheme.position != .bottom } else { customCard = true }
-        openSurvey = MicroSurveysUI.present(survey: survey, on: anchor, theme: surveyTheme, animated: !customCard) { result in
+        openSurvey = MicroSurveysUI.present(survey: survey, on: anchor, theme: surveyTheme, animated: !customCard,
+                                            preferredLanguages: preferredLanguages) { result in
             MSLog.info("survey '\(survey.name)' closed (completed=\(result.completed), dismissed=\(result.dismissed), answers=\(result.answers.count))")
             completion(result)
         }

@@ -55,6 +55,20 @@ cap, schedule) and a brand theme. The SDK caches the config on device, matches
 every event against active triggers, and renders the survey natively when a user
 is eligible.
 
+## Languages
+
+A survey shows in the user's language when you've added that language to it in the dashboard;
+otherwise it shows as written. The SDK picks the language from the phone's language list (which
+includes a per-app language chosen in Settings). The buttons and screen-reader labels follow the
+language the survey is shown in, and Arabic and Hebrew lay out right to left. A survey whose
+language isn't known (none set in the dashboard) keeps your app's layout direction.
+
+If your app has its own in-app language setting, tell the SDK:
+
+```swift
+ms.setLocale("pt-BR")   // nil goes back to the phone's languages
+```
+
 ## Docs
 
 - **Full integration guide:** [`INTEGRATION.md`](./INTEGRATION.md)

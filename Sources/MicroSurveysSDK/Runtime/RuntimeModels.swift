@@ -158,9 +158,17 @@ struct DeviceContext: Encodable, Equatable {
     let appVersion: String?
     let osVersion: String?
     let locale: String?
+    /// The language the app itself runs in (API-CONTRACT "Device context"). Omitted when unknown.
+    var appLanguage: String? = nil
+    /// Impressions and responses: the language the survey was shown in. Omitted when unknown.
+    var surveyLanguage: String? = nil
 
     /// This device, read at record time: the user can change language while the app runs.
-    static func current(bundle: Bundle = .main) -> DeviceContext {
+    /// `preferred` is the user's languages (the `setLocale` value, else the device's list).
+    static func current(bundle: Bundle = .main,
+                        preferred: [String] = Locale.preferredLanguages,
+                        appLanguageOverride: String? = nil,
+                        surveyLanguage: String? = nil) -> DeviceContext {
         let os = ProcessInfo.processInfo.operatingSystemVersion
         let osVersion = os.patchVersion > 0
             ? "\(os.majorVersion).\(os.minorVersion).\(os.patchVersion)"
@@ -168,7 +176,23 @@ struct DeviceContext: Encodable, Equatable {
         return DeviceContext(platform: "ios",
                              appVersion: bundle.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String,
                              osVersion: osVersion,
-                             locale: Locale.preferredLanguages.first)
+                             locale: preferred.first,
+                             appLanguage: appLanguage(bundle, override: appLanguageOverride),
+                             surveyLanguage: surveyLanguage)
+    }
+
+    /// The language the app runs in: the `setLocale` value when the app set one (normalized; nothing
+    /// when it isn't a language tag), else the bundle's localization.
+    static func appLanguage(_ bundle: Bundle, override: String?) -> String? {
+        if let override { return SurveyLanguage.normalize(override) }
+        return appLanguage(bundle)
+    }
+
+    /// The localization the app's own text is in ("Base" isn't a language: use the development one).
+    static func appLanguage(_ bundle: Bundle) -> String? {
+        let first = bundle.preferredLocalizations.first
+        let tag = first == "Base" ? bundle.developmentLocalization : first
+        return SurveyLanguage.normalize(tag)
     }
 }
 

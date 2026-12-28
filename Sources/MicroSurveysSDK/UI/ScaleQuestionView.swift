@@ -83,8 +83,10 @@ open class ScaleQuestionView: QuestionBaseView {
 
         let hasLabels = (minLabel?.isEmpty == false) || (maxLabel?.isEmpty == false)
         if hasLabels {
-            let minView = makeEndLabel(minLabel, alignment: .left)
-            let maxView = makeEndLabel(maxLabel, alignment: .right)
+            // Start and end of the row: they swap sides when the card is right to left.
+            let rtl = theme.labels.isRightToLeft
+            let minView = makeEndLabel(minLabel, alignment: rtl ? .right : .left)
+            let maxView = makeEndLabel(maxLabel, alignment: rtl ? .left : .right)
             labelsRow.addArrangedSubview(minView)
             labelsRow.addArrangedSubview(maxView)
             minView.widthAnchor.constraint(equalTo: maxView.widthAnchor).isActive = true

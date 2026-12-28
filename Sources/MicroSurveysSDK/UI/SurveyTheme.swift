@@ -86,6 +86,9 @@ public struct SurveyTheme {
     public var position: SurveyPosition
     /// Text alignment for prompts and labels (`.natural` = leading).
     public var alignment: NSTextAlignment
+    /// The card's own words (buttons, screen-reader labels, defaults) and its direction, in the
+    /// language the survey is shown in. Set per presentation from `Survey.localized(for:)`.
+    public var labels: SurveyLabels = .english
     /// When true (default), a bottom sheet keeps the system's device-native corner radius (which
     /// matches the hardware's screen corners). Set false to override with `cornerRadius`.
     public var useNativeSheetCorners: Bool

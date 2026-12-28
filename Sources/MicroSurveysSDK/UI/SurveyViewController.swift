@@ -68,6 +68,31 @@ public final class SurveyViewController: UIViewController, UIAdaptivePresentatio
 
     // MARK: Init
 
+    /// Lays `root` and everything in it out in the shown language's direction: right to left for
+    /// Arabic and Hebrew, left to right otherwise, whatever the device's own language. Run on every
+    /// view added after the first layout too (each question, the thank-you). When the shown language
+    /// isn't known (a survey without languages) nothing is changed: the card follows the app.
+    private func applyLayoutDirection(to root: UIView) {
+        guard theme.labels.forcesDirection else { return }
+        let attribute: UISemanticContentAttribute = theme.labels.isRightToLeft ? .forceRightToLeft : .forceLeftToRight
+        func walk(_ v: UIView) {
+            v.semanticContentAttribute = attribute
+            // "Natural" text follows the app's writing direction, not the view's: pin it to the card's.
+            if let label = v as? UILabel, label.textAlignment == .natural { label.textAlignment = resolvedAlignment(.natural) }
+            if let text = v as? UITextView, text.textAlignment == .natural { text.textAlignment = resolvedAlignment(.natural) }
+            if let field = v as? UITextField, field.textAlignment == .natural { field.textAlignment = resolvedAlignment(.natural) }
+            v.subviews.forEach(walk)
+        }
+        walk(root)
+    }
+
+    /// `.natural` as the card's leading side (left, or right for Arabic and Hebrew); others unchanged,
+    /// and `.natural` too when the card follows the app's direction.
+    private func resolvedAlignment(_ alignment: NSTextAlignment) -> NSTextAlignment {
+        guard alignment == .natural, theme.labels.forcesDirection else { return alignment }
+        return theme.labels.isRightToLeft ? .right : .left
+    }
+
     public init(survey: Survey,
                 theme: SurveyTheme = .default,
                 completion: ((SurveyResult) -> Void)? = nil) {
@@ -171,6 +196,7 @@ public final class SurveyViewController: UIViewController, UIAdaptivePresentatio
         // controller may not have existed yet at init time).
         presentationController?.delegate = self
         buildHierarchy()
+        applyLayoutDirection(to: view)
         observeKeyboard()
         guard !questions.isEmpty else {
             // Nothing to show — report an immediately-completed empty result.
@@ -308,7 +334,7 @@ public final class SurveyViewController: UIViewController, UIAdaptivePresentatio
                 for: .normal)
             closeButton.tintColor = .secondaryLabel
         }
-        closeButton.accessibilityLabel = "Close survey"
+        closeButton.accessibilityLabel = theme.labels.close
         closeButton.isHidden = !canDismiss
         closeButton.addTarget(self, action: #selector(closeTapped), for: .touchUpInside)
         closeButton.translatesAutoresizingMaskIntoConstraints = false
@@ -320,7 +346,7 @@ public final class SurveyViewController: UIViewController, UIAdaptivePresentatio
         promptLabel.adjustsFontForContentSizeCategory = true
         promptLabel.textColor = theme.text
         promptLabel.numberOfLines = 0
-        promptLabel.textAlignment = theme.alignment
+        promptLabel.textAlignment = resolvedAlignment(theme.alignment)
         promptLabel.translatesAutoresizingMaskIntoConstraints = false
 
         questionContainer.translatesAutoresizingMaskIntoConstraints = false
@@ -452,7 +478,10 @@ public final class SurveyViewController: UIViewController, UIAdaptivePresentatio
         }
         let paragraph = NSMutableParagraphStyle()
         paragraph.lineHeightMultiple = theme.promptLineHeightMultiple
-        paragraph.alignment = theme.alignment
+        paragraph.alignment = resolvedAlignment(theme.alignment)
+        if theme.labels.forcesDirection {
+            paragraph.baseWritingDirection = theme.labels.isRightToLeft ? .rightToLeft : .leftToRight
+        }
         promptLabel.attributedText = NSAttributedString(string: text, attributes: [
             .font: theme.promptFont,
             .foregroundColor: theme.text,
@@ -484,9 +513,10 @@ public final class SurveyViewController: UIViewController, UIAdaptivePresentatio
 
         // Update chrome.
         setPromptText(question.prompt)
-        progressLabel.text = questions.count > 1 ? "\(index + 1) of \(questions.count)" : nil
+        progressLabel.text = questions.count > 1 ? theme.labels.progress(index + 1, of: questions.count) : nil
         let isLast = index == questions.count - 1
-        primaryButton.setTitle(isLast ? "Submit" : "Next", for: .normal)
+        primaryButton.setTitle(isLast ? theme.labels.submit : theme.labels.next, for: .normal)
+        applyLayoutDirection(to: questionView)
         updatePrimaryState()
 
         if animated {
@@ -578,7 +608,7 @@ public final class SurveyViewController: UIViewController, UIAdaptivePresentatio
         check.contentMode = .scaleAspectFit
 
         let label = UILabel()
-        let message = ThankYouTiming.message(survey.successMessage)
+        let message = ThankYouTiming.message(survey.successMessage, defaultMessage: theme.labels.thanks)
         label.text = message
         label.font = theme.promptFont
         label.textColor = theme.text
@@ -598,6 +628,7 @@ public final class SurveyViewController: UIViewController, UIAdaptivePresentatio
         stack.accessibilityLabel = message
         stack.accessibilityTraits = .button
         card.addSubview(stack)
+        applyLayoutDirection(to: stack)
         thankYouStack = stack
         NSLayoutConstraint.activate([
             stack.centerXAnchor.constraint(equalTo: card.centerXAnchor),
@@ -624,7 +655,8 @@ public final class SurveyViewController: UIViewController, UIAdaptivePresentatio
         UIView.animate(withDuration: 0.25) { stack.alpha = 1 }
         UIAccessibility.post(notification: .layoutChanged, argument: stack)
 
-        var delayMs = ThankYouTiming.durationMs(message: survey.successMessage, pace: survey.successPace)
+        var delayMs = ThankYouTiming.durationMs(message: survey.successMessage, pace: survey.successPace,
+                                                defaultMessage: theme.labels.thanks)
         // Screen-reader users need longer: VoiceOver has to reach and read the message first.
         if UIAccessibility.isVoiceOverRunning { delayMs *= 2 }
         let timer = DispatchWorkItem { [weak self] in self?.dismissSelf() }

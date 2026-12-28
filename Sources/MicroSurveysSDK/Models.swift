@@ -233,6 +233,11 @@ public struct Survey: Codable, Equatable {
     /// Platform targeting for auto-presentation. Empty/`nil` ⇒ all platforms. When non-empty and it
     /// excludes this SDK's platform ("ios"), the engine skips the survey. See API-CONTRACT §Eligibility.
     public let platforms: [String]?
+    /// The language the survey is written in (BCP 47), when known. Sets the card's own words when
+    /// no translation is shown. See API-CONTRACT §Languages.
+    public let sourceLanguage: String?
+    /// The survey's text in extra languages the customer added; absent when there are none.
+    public let translations: SurveyTranslations?
 
     public init(id: String,
                 name: String,
@@ -247,7 +252,9 @@ public struct Survey: Codable, Equatable {
                 presentation: String? = nil,
                 successMessage: String? = nil,
                 platforms: [String]? = nil,
-                successPace: String? = nil) {
+                successPace: String? = nil,
+                sourceLanguage: String? = nil,
+                translations: SurveyTranslations? = nil) {
         self.id = id
         self.name = name
         self.questions = questions
@@ -262,6 +269,35 @@ public struct Survey: Codable, Equatable {
         self.successMessage = successMessage
         self.platforms = platforms
         self.successPace = successPace
+        self.sourceLanguage = sourceLanguage
+        self.translations = translations
+    }
+
+    private enum CodingKeys: String, CodingKey {
+        case id, name, questions, audienceMatch, samplePercent, maxPerUserDays, startsAt, endsAt, triggers,
+             dismissible, presentation, successMessage, successPace, platforms, sourceLanguage, translations
+    }
+
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        id = try c.decode(String.self, forKey: .id)
+        name = try c.decode(String.self, forKey: .name)
+        questions = try c.decode([Question].self, forKey: .questions)
+        audienceMatch = try c.decodeIfPresent([String: JSONValue].self, forKey: .audienceMatch)
+        samplePercent = try c.decodeIfPresent(Int.self, forKey: .samplePercent)
+        maxPerUserDays = try c.decodeIfPresent(Int.self, forKey: .maxPerUserDays)
+        startsAt = try c.decodeIfPresent(String.self, forKey: .startsAt)
+        endsAt = try c.decodeIfPresent(String.self, forKey: .endsAt)
+        triggers = try c.decodeIfPresent([Trigger].self, forKey: .triggers)
+        dismissible = try c.decodeIfPresent(Bool.self, forKey: .dismissible)
+        presentation = try c.decodeIfPresent(String.self, forKey: .presentation)
+        successMessage = try c.decodeIfPresent(String.self, forKey: .successMessage)
+        successPace = try c.decodeIfPresent(String.self, forKey: .successPace)
+        platforms = try c.decodeIfPresent([String].self, forKey: .platforms)
+        // Language fields never stop a survey showing: a malformed one reads as absent, and the
+        // survey shows as written.
+        sourceLanguage = try? c.decodeIfPresent(String.self, forKey: .sourceLanguage)
+        translations = try? c.decodeIfPresent(SurveyTranslations.self, forKey: .translations)
     }
 
     /// Questions sorted by their declared `order`, which is the order the

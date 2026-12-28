@@ -198,18 +198,25 @@ public final class FlowLayoutView: UIView {
         // Position each row.
         var frames: [CGRect] = []
         var y: CGFloat = 0
+        // A card shown right to left (Arabic, Hebrew): rows start at the right edge. Only when the
+        // card sets that direction itself; otherwise rows start at the left, whatever the app's.
+        let rtl = semanticContentAttribute == .forceRightToLeft
         for r in rows {
             let totalWidth = r.reduce(0) { $0 + $1.width } + CGFloat(max(0, r.count - 1)) * itemSpacing
             var x: CGFloat = alignment == .center ? max(0, (maxWidth - totalWidth) / 2) : 0
             let rowHeight = r.map { $0.height }.max() ?? 0
             for size in r {
-                frames.append(CGRect(x: x, y: y + (rowHeight - size.height) / 2,
+                frames.append(CGRect(x: rtl ? maxWidth - x - size.width : x, y: y + (rowHeight - size.height) / 2,
                                      width: size.width, height: size.height))
                 x += size.width + itemSpacing
             }
             y += rowHeight + lineSpacing
         }
         return (frames, max(0, y - lineSpacing))
+    }
+
+    public override var semanticContentAttribute: UISemanticContentAttribute {
+        didSet { if semanticContentAttribute != oldValue { setNeedsLayout() } }
     }
 
     public override func layoutSubviews() {

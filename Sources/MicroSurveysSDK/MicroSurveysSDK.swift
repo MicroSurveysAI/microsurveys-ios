@@ -234,6 +234,32 @@ public final class MicroSurveysSDK {
 
     // MARK: Identity
 
+    // MARK: Language
+
+    private let localeLock = NSLock()
+    private var localeOverride: String?
+
+    /// The language surveys are shown in when the app picks it itself (an in-app language setting):
+    /// a BCP 47 tag such as `"pt-BR"`. `nil` goes back to the device's languages, which already
+    /// reflect a per-app language chosen in Settings. Only surveys the customer added languages to
+    /// change; the rest show as written. See API-CONTRACT §Languages.
+    public func setLocale(_ tag: String?) {
+        localeLock.lock(); defer { localeLock.unlock() }
+        let trimmed = tag?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        localeOverride = trimmed.isEmpty ? nil : trimmed
+    }
+
+    /// The user's languages, most preferred first: the `setLocale` value, else the device's list.
+    var preferredLanguages: [String] {
+        localeLock.lock(); defer { localeLock.unlock() }
+        return localeOverride.map { [$0] } ?? Locale.preferredLanguages
+    }
+
+    private var appLanguageOverride: String? {
+        localeLock.lock(); defer { localeLock.unlock() }
+        return localeOverride
+    }
+
     /// Identify the current user and/or attach properties used by `audienceMatch`.
     /// For Amplitude hosts this is optional — identity flows in via the plugin —
     /// but it's the primary path for non-Amplitude integrations.
@@ -343,9 +369,15 @@ public final class MicroSurveysSDK {
         let userProps = identity.userProperties
         let shownAt = Date()
         let impressionId = UUID().uuidString
-        let context = DeviceContext.current()
+        // The user's languages are read once for this showing, so what's shown (picked again from the
+        // same list by MicroSurveysUI.present) and what's reported always agree.
+        let preferred = preferredLanguages
+        let localized = survey.localized(for: preferred)
+        let context = DeviceContext.current(preferred: preferred,
+                                            appLanguageOverride: appLanguageOverride,
+                                            surveyLanguage: localized.language)
 
-        let presented = presenter.present(survey: survey) { [weak self] result in
+        let presented = presenter.present(survey: survey, preferredLanguages: preferred) { [weak self] result in
             // `nil` means it was never shown, so there's no impression to close.
             guard let self, let result else { return }
             // The impression went out when the survey appeared. Closed without an answer:

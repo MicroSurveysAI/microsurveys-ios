@@ -32,6 +32,8 @@ struct DemoSurvey {
     let title: String
     let subtitle: String
     let questionsJSON: String
+    /// Extra survey JSON (e.g. `sourceLanguage` and `translations`), spliced in as-is.
+    var extraJSON: String = ""
 
     var survey: Survey {
         // `-message "<text>"` sets the thank-you text, e.g. a long one that wraps.
@@ -39,7 +41,7 @@ struct DemoSurvey {
             .flatMap { try? JSONEncoder().encode($0) }
             .flatMap { String(data: $0, encoding: .utf8) }
             .map { #", "successMessage": \#($0)"# } ?? ""
-        let json = #"{ "id": "demo", "name": "\#(title)"\#(message), "questions": [\#(questionsJSON)] }"#
+        let json = #"{ "id": "demo", "name": "\#(title)"\#(message)\#(extraJSON), "questions": [\#(questionsJSON)] }"#
         do {
             return try JSONDecoder().decode(Survey.self, from: Data(json.utf8))
         } catch {
@@ -94,6 +96,23 @@ struct DemoSurvey {
             { "id": "q3", "order": 2, "type": "CSAT_STAR", "prompt": "Rate your driver", "required": true,
               "config": { "count": 5 } },
             { "id": "q4", "order": 3, "type": "OPEN_TEXT", "prompt": "Anything else?", "required": false, "config": {} }
+            """),
+        // Written in English with Brazilian Portuguese and Arabic added. Launch with `-locale pt-BR`
+        // or `-locale ar` (or set the phone's language) to see it translated; Arabic is right to left.
+        DemoSurvey(title: "Languages", subtitle: "English + Portuguese + Arabic", questionsJSON: """
+            { "id": "q1", "order": 0, "type": "CES", "prompt": "How easy was it to check out today?", "required": true,
+              "config": { "min": 1, "max": 7, "minLabel": "Very difficult", "maxLabel": "Very easy" } },
+            { "id": "q2", "order": 1, "type": "SINGLE_CHOICE", "prompt": "Who are the plants for?", "required": true,
+              "config": { "options": [ { "value": "me", "label": "Me" }, { "value": "gift", "label": "A gift" },
+                                       { "value": "office", "label": "My office" } ] } }
+            """, extraJSON: """
+            , "sourceLanguage": "en", "translations": {
+              "pt-BR": { "successMessage": "Obrigado por ajudar a Juniper a crescer!", "questions": {
+                "q1": { "prompt": "Quão fácil foi finalizar a compra hoje?", "minLabel": "Muito difícil", "maxLabel": "Muito fácil" },
+                "q2": { "prompt": "Para quem são as plantas?", "options": { "me": "Para mim", "gift": "Um presente", "office": "Meu escritório" } } } },
+              "ar": { "successMessage": "شكرًا لمساعدتك جونيبر على النمو!", "questions": {
+                "q1": { "prompt": "ما مدى سهولة إتمام الشراء اليوم؟", "minLabel": "صعب جدًا", "maxLabel": "سهل جدًا" },
+                "q2": { "prompt": "لمن هذه النباتات؟", "options": { "me": "لي", "gift": "هدية", "office": "لمكتبي" } } } } }
             """)
     ]
 }
@@ -221,7 +240,10 @@ final class DemoListViewController: UITableViewController {
     }
 
     private func present(_ demo: DemoSurvey) {
-        MicroSurveysUI.present(survey: demo.survey, on: self, theme: theme) { [weak self] result in
+        // `-locale <tag>` stands in for the user's languages (as the SDK's setLocale does).
+        let locale = UserDefaults.standard.string(forKey: "locale")
+        MicroSurveysUI.present(survey: demo.survey, on: self, theme: theme,
+                               preferredLanguages: locale.map { [$0] }) { [weak self] result in
             let answers = result.answers.compactMap { answer -> String? in
                 guard let data = try? JSONEncoder().encode(answer) else { return nil }
                 return String(data: data, encoding: .utf8)

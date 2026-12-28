@@ -14,8 +14,8 @@ public final class ThumbsView: QuestionBaseView {
     private enum Side { case up, down }
     private var selected: Side?
 
-    private lazy var upButton = makeButton(emoji: "👍", label: "Thumbs up")
-    private lazy var downButton = makeButton(emoji: "👎", label: "Thumbs down")
+    private lazy var upButton = makeButton(emoji: "👍", label: theme.labels.thumbsUp)
+    private lazy var downButton = makeButton(emoji: "👎", label: theme.labels.thumbsDown)
 
     public override func setUp() {
         upButton.addTarget(self, action: #selector(upTapped), for: .touchUpInside)

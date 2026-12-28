@@ -81,7 +81,8 @@ An open survey follows the change. Code wins over the dashboard's Mode setting.
    **window → trigger → frequency → audience → sampling → cap.**
 4. If eligible, the survey is scheduled after `delaySeconds` (the cap is
    re-checked at fire time) and presented on the top-most view controller using
-   your dashboard theme.
+   your dashboard theme, in the user's language when the survey has it (see
+   "Languages" below).
 5. As soon as the survey appears the SDK POSTs an **impression**; if it's closed
    without an answer, it sends the same impression again marked `dismissed`. If
    answered, it POSTs a **response** (answers + completion). Both carry a UUID
@@ -94,6 +95,28 @@ timestamps persist per `endUserId` across app restarts.
 
 `endUserId` = Amplitude `userId` → `deviceId` → host `setUser(id:)` → a generated,
 persisted anonymous id.
+
+## Languages
+
+Surveys you add languages to in the dashboard carry their translations in the
+config. The SDK compares the user's languages (`Locale.preferredLanguages`, which
+reflects a per-app language set in Settings) with the survey's, and shows the
+closest match: `pt-PT` gets a `pt-BR` translation when there's no `pt-PT`. No
+match shows the survey as written. Only the text changes: answers carry the same
+values in every language.
+
+The card's own words ("Submit", "Next", "1 of 3", screen-reader labels, the
+default thank-you) follow the language the survey is shown in, in 21 languages,
+and fall back to English. Arabic and Hebrew lay out right to left. A survey whose
+language isn't known keeps your app's layout direction.
+
+Apps with an in-app language setting call `ms.setLocale("pt-BR")` (and
+`setLocale(nil)` to follow the phone again). Hosts presenting a survey themselves
+can pass `preferredLanguages:` to `MicroSurveysUI.present`.
+
+Impressions and responses report `appLanguage` (the app's localization) and
+`surveyLanguage` (what was shown) so the dashboard can show which languages your
+users have.
 
 ## Assumptions / TODOs (resolve during the Xcode build)
 

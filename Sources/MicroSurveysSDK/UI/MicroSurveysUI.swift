@@ -26,12 +26,19 @@ public enum MicroSurveysUI {
     ///     answers and whether the user completed or dismissed it.
     /// - Returns: The presented `SurveyViewController`, for advanced callers.
     @discardableResult
+    /// `preferredLanguages`: the user's languages, most preferred first (default: the device's).
+    /// A survey with translations shows the best match, and the card's words follow the language
+    /// it's shown in (API-CONTRACT §Languages).
     public static func present(survey: Survey,
                                on presenter: UIViewController,
                                theme: SurveyTheme = .default,
                                animated: Bool = true,
+                               preferredLanguages: [String]? = nil,
                                completion: ((SurveyResult) -> Void)? = nil) -> SurveyViewController {
-        let controller = SurveyViewController(survey: survey, theme: theme, completion: completion)
+        let localized = survey.localized(for: preferredLanguages ?? Locale.preferredLanguages)
+        var theme = theme
+        theme.labels = localized.labels
+        let controller = SurveyViewController(survey: localized.survey, theme: theme, completion: completion)
         presenter.present(controller, animated: animated)
         return controller
     }

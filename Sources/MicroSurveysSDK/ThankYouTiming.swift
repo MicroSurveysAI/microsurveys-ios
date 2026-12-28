@@ -6,16 +6,17 @@ import Foundation
 enum ThankYouTiming {
     static let defaultMessage = "Thanks!"
 
-    /// The text the thank-you shows: the trimmed `successMessage`, or the default when blank.
-    static func message(_ successMessage: String?) -> String {
+    /// The text the thank-you shows: the trimmed `successMessage`, or the default when blank (the
+    /// built-in thanks in the language the survey is shown in; English `"Thanks!"` otherwise).
+    static func message(_ successMessage: String?, defaultMessage: String = defaultMessage) -> String {
         let trimmed = successMessage?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
         return trimmed.isEmpty ? defaultMessage : trimmed
     }
 
     /// Delay in milliseconds before the thank-you closes itself (before any screen-reader doubling).
     /// `pace` is `"slow"`, `"fast"`, or anything else (including `nil`) for normal.
-    static func durationMs(message successMessage: String?, pace: String?) -> Int {
-        let chars = message(successMessage).unicodeScalars.count
+    static func durationMs(message successMessage: String?, pace: String?, defaultMessage: String = defaultMessage) -> Int {
+        let chars = message(successMessage, defaultMessage: defaultMessage).unicodeScalars.count
         let base = min(max(1000 + 50 * chars, 1300), 7000)
         let percent: Int
         switch pace {
